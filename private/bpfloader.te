@@ -18,6 +18,9 @@ allow bpfloader proc_kallsyms:file r_file_perms;
 allow bpfloader self:perf_event { open write cpu kernel };
 neverallow bpfloader self:perf_event ~{ open write cpu kernel };
 
+# Attaching conventional tracepoint programs requires being able to read the trace event IDs
+allow bpfloader debugfs_tracing:file r_file_perms;
+
 # These permissions are required to pin ebpf maps & programs.
 allow bpfloader bpffs_type:dir { add_name create open read remove_name search setattr write };
 allow bpfloader bpffs_type:file { create getattr read rename setattr };
@@ -48,9 +51,12 @@ neverallow { domain            } bpffs_type:dir ~{ add_name create getattr mount
 neverallow { domain -bpfloader } bpffs_type:dir { add_name create open read remove_name setattr write };
 
 neverallow { domain            } bpffs_type:file ~{ create getattr map open read rename setattr write };
-neverallow { domain -bpfloader } bpffs_type:file { create map open rename setattr };
+neverallow { domain -bpfloader } bpffs_type:file { create map rename setattr };
+neverallow { domain -bpfloader } { bpffs_type -fs_bpf_dmabuf }:file { open };
+neverallow { domain -bpfloader -dumpstate -system_server } bpffs_type:file { open };
 neverallow { domain -bpfloader -gpuservice -lmkd -mediaprovider_app -netd -netutils_wrapper                -system_server                             } fs_bpf:file                { getattr read };
 neverallow { domain -bpfloader                                                                             -system_server -traced_probes              } fs_bpf_cputimeinstate:file { getattr read write };
+neverallow { domain -bpfloader -system_suspend                                                                                                        } fs_bpf_kernelwakelockduration:file { getattr read write };
 neverallow { domain -bpfloader                                                                                                                        } fs_bpf_loader:file         { getattr read };
 neverallow { domain -bpfloader                                                              -network_stack                                            } fs_bpf_net_private:file    { getattr read };
 neverallow { domain -bpfloader                                                              -network_stack -system_server                             } fs_bpf_net_shared:file     { getattr read };
